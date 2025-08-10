@@ -127,6 +127,7 @@ export type User = {
   address?: string
   role: string
   createdAt?: string
+  rating?: number // For store owners
 }
 
 export type Store = {
@@ -193,5 +194,60 @@ export async function getAllStores(token?: string): Promise<Store[]> {
 
   const result = await response.json()
   console.log("[getAllStores] success response:", JSON.stringify(result))
+  return result
+}
+
+export async function getUserById(userId: string, token: string): Promise<User> {
+  console.log("[getUserById] GET /api/users/" + userId + " to backend", BACKEND_URL)
+
+  const response = await fetch(`${BACKEND_URL}/api/users/${userId}`, {
+    method: "GET",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    cache: "no-store",
+  })
+
+  console.log("[getUserById] response status:", response.status)
+
+  if (!response.ok) {
+    const errorText = await response.text()
+    console.log("[getUserById] error response:", errorText)
+    throw new Error("Failed to fetch user details")
+  }
+
+  const result = await response.json()
+  console.log("[getUserById] success response:", JSON.stringify(result))
+  return result
+}
+
+export async function getStoreById(storeId: string, token?: string): Promise<Store> {
+  console.log("[getStoreById] GET /api/stores/" + storeId + " to backend", BACKEND_URL)
+
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  }
+
+  if (token) {
+    headers.Authorization = `Bearer ${token}`
+  }
+
+  const response = await fetch(`${BACKEND_URL}/api/stores/${storeId}`, {
+    method: "GET",
+    headers,
+    cache: "no-store",
+  })
+
+  console.log("[getStoreById] response status:", response.status)
+
+  if (!response.ok) {
+    const errorText = await response.text()
+    console.log("[getStoreById] error response:", errorText)
+    throw new Error("Failed to fetch store details")
+  }
+
+  const result = await response.json()
+  console.log("[getStoreById] success response:", JSON.stringify(result))
   return result
 }
