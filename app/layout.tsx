@@ -4,13 +4,15 @@ import { Inter } from "next/font/google"
 import { Toaster } from "sonner"
 import { SessionProvider } from "next-auth/react"
 
+import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar"
+import { AppSidebar } from "@/components/app-sidebar"
 import "./globals.css"
 
 const inter = Inter({ subsets: ["latin"] })
 
 export const metadata: Metadata = {
-  title: "Rolexier Dashboard",
-  description: "Rating and analytics dashboard",
+  title: "Store Rating Platform",
+  description: "Rate and review stores on our platform",
 }
 
 export default function RootLayout({
@@ -22,8 +24,11 @@ export default function RootLayout({
     <html lang="en">
     <body className={inter.className}>
     <SessionProvider>
-      {children}
-      <Toaster position="top-center" richColors />
+      <SidebarProvider>
+        <AppSidebar />
+        <SidebarInset>{children}</SidebarInset>
+        <Toaster position="top-center" richColors />
+      </SidebarProvider>
     </SessionProvider>
     </body>
     </html>
