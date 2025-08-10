@@ -81,3 +81,41 @@ export async function registerUser(data: RegisterRequest): Promise<RegisterRespo
   console.log("[registerUser] success response:", JSON.stringify(result))
   return result
 }
+
+export type ChangePasswordRequest = {
+  currentPassword: string
+  newPassword: string
+}
+
+export type ChangePasswordResponse = {
+  message: string
+}
+
+export async function changePassword(data: ChangePasswordRequest, token: string): Promise<ChangePasswordResponse> {
+  console.log("[changePassword] PUT /api/users/me/password to backend", BACKEND_URL)
+  console.log("[changePassword] payload:", JSON.stringify({ newPassword: "***" }))
+
+  const response = await fetch(`${BACKEND_URL}/api/users/me/password`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      currentPassword: data.currentPassword,
+      newPassword: data.newPassword,
+    }),
+  })
+
+  console.log("[changePassword] response status:", response.status)
+
+  if (!response.ok) {
+    const errorText = await response.text()
+    console.log("[changePassword] error response:", errorText)
+    throw new Error("Failed to change password. Please check your current password.")
+  }
+
+  const result = await response.json()
+  console.log("[changePassword] success response:", JSON.stringify(result))
+  return result
+}
