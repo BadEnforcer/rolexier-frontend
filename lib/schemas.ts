@@ -29,9 +29,26 @@ export const addUserSchema = z.object({
   }),
 })
 
+export const addStoreSchema = z.object({
+  name: z
+    .string()
+    .min(20, "Store name must be at least 20 characters")
+    .max(60, "Store name must be at most 60 characters"),
+  email: z.string().email("Please enter a valid email address"),
+  address: z.string().min(1, "Address is required").max(400, "Address must be at most 400 characters"),
+  ownerId: z.number().optional(), // Optional for admins to assign to specific owners
+})
+
+export const ratingSchema = z.object({
+  storeId: z.number().min(1, "Store ID is required"),
+  value: z.number().min(1, "Rating must be at least 1").max(5, "Rating must be at most 5"),
+})
+
 export type LoginFormData = z.infer<typeof loginSchema>
 export type RegisterFormData = z.infer<typeof registerSchema>
 export type AddUserFormData = z.infer<typeof addUserSchema>
+export type AddStoreFormData = z.infer<typeof addStoreSchema>
+export type RatingFormData = z.infer<typeof ratingSchema>
 
 export const changePasswordSchema = z
   .object({

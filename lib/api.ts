@@ -20,6 +20,18 @@ export type AddUserRequest = {
   role: string
 }
 
+export type AddStoreRequest = {
+  name: string
+  email: string
+  address: string
+  ownerId?: number
+}
+
+export type RatingRequest = {
+  storeId: number
+  value: number
+}
+
 export type LoginResponse = {
   token: string
   user?: {
@@ -49,6 +61,36 @@ export type AddUserResponse = {
     role: string
     address?: string
   }
+}
+
+export type AddStoreResponse = {
+  message: string
+  store: {
+    id: number
+    name: string
+    email: string
+    address: string
+    ownerId?: number
+  }
+}
+
+export type RatingResponse = {
+  message: string
+  rating: {
+    id: number
+    storeId: number
+    userId: number
+    value: number
+  }
+}
+
+export type UserRating = {
+  id: number
+  storeId: number
+  userId: number
+  value: number
+  createdAt?: string
+  updatedAt?: string
 }
 
 export async function loginUser(data: LoginRequest): Promise<LoginResponse> {
@@ -127,6 +169,88 @@ export async function addUser(data: AddUserRequest, token: string): Promise<AddU
   return result
 }
 
+export async function addStore(data: AddStoreRequest, token: string): Promise<AddStoreResponse> {
+  console.log("[addStore] POST /api/stores to backend", BACKEND_URL)
+  console.log("[addStore] payload:", JSON.stringify(data))
+
+  const response = await fetch(`${BACKEND_URL}/api/stores`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(data),
+  })
+
+  console.log("[addStore] response status:", response.status)
+
+  if (!response.ok) {
+    const errorText = await response.text()
+    console.log("[addStore] error response:", errorText)
+    throw new Error("Failed to add store. Please try again.")
+  }
+
+  const result = await response.json()
+  console.log("[addStore] success response:", JSON.stringify(result))
+  return result
+}
+
+export async function submitRating(data: RatingRequest, token: string): Promise<RatingResponse> {
+  console.log("[submitRating] POST /api/ratings to backend", BACKEND_URL)
+  console.log("[submitRating] payload:", JSON.stringify(data))
+
+  const response = await fetch(`${BACKEND_URL}/api/ratings`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(data),
+  })
+
+  console.log("[submitRating] response status:", response.status)
+
+  if (!response.ok) {
+    const errorText = await response.text()
+    console.log("[submitRating] error response:", errorText)
+    throw new Error("Failed to submit rating. Please try again.")
+  }
+
+  const result = await response.json()
+  console.log("[submitRating] success response:", JSON.stringify(result))
+  return result
+}
+
+export async function getUserRatingForStore(storeId: string, token: string): Promise<UserRating | null> {
+  console.log("[getUserRatingForStore] GET /api/ratings/store/" + storeId + "/me to backend", BACKEND_URL)
+
+  const response = await fetch(`${BACKEND_URL}/api/ratings/store/${storeId}/me`, {
+    method: "GET",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    cache: "no-store",
+  })
+
+  console.log("[getUserRatingForStore] response status:", response.status)
+
+  if (response.status === 404) {
+    console.log("[getUserRatingForStore] no rating found for user")
+    return null
+  }
+
+  if (!response.ok) {
+    const errorText = await response.text()
+    console.log("[getUserRatingForStore] error response:", errorText)
+    throw new Error("Failed to fetch user rating")
+  }
+
+  const result = await response.json()
+  console.log("[getUserRatingForStore] success response:", JSON.stringify(result))
+  return result
+}
+
 export type ChangePasswordRequest = {
   currentPassword: string
   newPassword: string
@@ -180,7 +304,9 @@ export type Store = {
   name: string
   email: string
   address: string
-  rating?: number
+  overallRating?: number // Updated to match API response
+  ratingsCount?: number // Added to match API response
+  rating?: number // Keep for backward compatibility
   ownerId?: number
   createdAt?: string
 }
@@ -278,7 +404,11 @@ export async function getStoreById(storeId: string, token?: string): Promise<Sto
     headers.Authorization = `Bearer ${token}`
   }
 
-  const response = await fetch(`${BACKEND_URL}/api/stores/${storeId}`, {
+  // Add timestamp to prevent caching
+  const timestamp = Date.now()
+  const url = `${BACKEND_URL}/api/stores/${storeId}?t=${timestamp}`
+
+  const response = await fetch(url, {
     method: "GET",
     headers,
     cache: "no-store",
@@ -295,4 +425,36 @@ export async function getStoreById(storeId: string, token?: string): Promise<Sto
   const result = await response.json()
   console.log("[getStoreById] success response:", JSON.stringify(result))
   return result
+}
+
+export async function getStoreOwners(token: string): Promise<User[]> {
+  console.log("[getStoreOwners] GET /api/users to backend for store owners", BACKEND_URL)
+
+  const response = await fetch(`${BACKEND_URL}/api/users`, {
+    method: "GET",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    cache: "no-store",
+  })
+
+  console.log("[getStoreOwners] response status:", response.status)
+
+  if (!response.ok) {
+    const errorText = await response.text()
+    console.log("[getStoreOwners] error response:", errorText)
+    throw new Error("Failed to fetch store owners")
+  }
+
+  const result = await response.json()
+  console.log("[getStoreOwners] success response:", JSON.stringify(result))
+
+  // Filter for store owners and admins
+  const storeOwners = result.filter(
+    (user: User) => user.role === "STORE_OWNER" || user.role === "OWNER" || user.role === "ADMIN",
+  )
+
+  console.log("[getStoreOwners] filtered store owners:", storeOwners.length)
+  return storeOwners
 }

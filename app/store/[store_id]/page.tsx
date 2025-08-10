@@ -1,13 +1,14 @@
 import { auth } from "@/auth"
 import { getStoreById } from "@/lib/api"
 import { redirect } from "next/navigation"
-import { ArrowLeft, Store, Mail, MapPin, Calendar, Star, User } from "lucide-react"
+import { ArrowLeft, Store, Mail, MapPin, Calendar, Star, User, Users } from "lucide-react"
 import Link from "next/link"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
+import { RatingDialog } from "@/components/rating-dialog"
 
 interface StoreDetailsPageProps {
   params: Promise<{ store_id: string }>
@@ -50,6 +51,10 @@ export default async function StoreDetailsPage({ params }: StoreDetailsPageProps
       day: "numeric",
     })
   }
+
+  // Use overallRating from API response, fallback to rating for backward compatibility
+  const storeRating = store.overallRating ?? store.rating
+  const ratingsCount = store.ratingsCount ?? 0
 
   const getRatingColor = (rating?: number) => {
     if (!rating) return "text-muted-foreground"
@@ -95,14 +100,14 @@ export default async function StoreDetailsPage({ params }: StoreDetailsPageProps
                 <CardDescription className="text-base">{store.email}</CardDescription>
               </div>
               <div className="ml-auto flex items-center gap-2">
-                {store.rating && (
+                {storeRating && (
                   <div className="flex items-center gap-1">
-                    <Star className={`h-5 w-5 fill-current ${getRatingColor(store.rating)}`} />
-                    <span className={`font-semibold ${getRatingColor(store.rating)}`}>{store.rating.toFixed(1)}</span>
+                    <Star className={`h-5 w-5 fill-current ${getRatingColor(storeRating)}`} />
+                    <span className={`font-semibold ${getRatingColor(storeRating)}`}>{storeRating.toFixed(1)}</span>
                   </div>
                 )}
-                <Badge variant={store.rating && store.rating >= 4 ? "default" : "secondary"}>
-                  {getRatingBadge(store.rating)}
+                <Badge variant={storeRating && storeRating >= 4 ? "default" : "secondary"}>
+                  {getRatingBadge(storeRating)}
                 </Badge>
               </div>
             </div>
@@ -140,8 +145,18 @@ export default async function StoreDetailsPage({ params }: StoreDetailsPageProps
                   <Star className="h-5 w-5 text-muted-foreground" />
                   <div>
                     <p className="text-sm font-medium">Overall Rating</p>
-                    <p className={`text-sm font-semibold ${getRatingColor(store.rating)}`}>
-                      {store.rating ? `${store.rating.toFixed(1)}/5.0` : "No ratings yet"}
+                    <p className={`text-sm font-semibold ${getRatingColor(storeRating)}`}>
+                      {storeRating ? `${storeRating.toFixed(1)}/5.0` : "No ratings yet"}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <Users className="h-5 w-5 text-muted-foreground" />
+                  <div>
+                    <p className="text-sm font-medium">Total Ratings</p>
+                    <p className="text-sm text-muted-foreground">
+                      {ratingsCount} rating{ratingsCount !== 1 ? "s" : ""}
                     </p>
                   </div>
                 </div>
@@ -174,12 +189,8 @@ export default async function StoreDetailsPage({ params }: StoreDetailsPageProps
                 <p className="text-sm text-muted-foreground font-mono">#{store.id}</p>
               </div>
               <div className="flex gap-2">
-                {userRole === "USER" && (
-                  <Button variant="default" disabled>
-                    Rate Store
-                    <span className="ml-2 text-xs">(Coming Soon)</span>
-                  </Button>
-                )}
+                {/* Rating button - available to all authenticated users */}
+                <RatingDialog storeId={store.id} storeName={store.name} />
                 <Button variant="outline" disabled>
                   Contact Store
                   <span className="ml-2 text-xs text-muted-foreground">(Coming Soon)</span>
@@ -202,53 +213,17 @@ export default async function StoreDetailsPage({ params }: StoreDetailsPageProps
             <CardDescription>Performance metrics and customer feedback</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="grid gap-4 md:grid-cols-4">
+            <div className="grid gap-4 md:grid-cols-2">
               <div className="text-center p-4 border rounded-lg">
-                <p className={`text-2xl font-bold ${getRatingColor(store.rating)}`}>
-                  {store.rating ? store.rating.toFixed(1) : "N/A"}
+                <p className={`text-2xl font-bold ${getRatingColor(storeRating)}`}>
+                  {storeRating ? storeRating.toFixed(1) : "N/A"}
                 </p>
                 <p className="text-sm text-muted-foreground">Average Rating</p>
               </div>
               <div className="text-center p-4 border rounded-lg">
-                <p className="text-2xl font-bold text-primary">0</p>
-                <p className="text-sm text-muted-foreground">Total Reviews</p>
+                <p className="text-2xl font-bold text-primary">{ratingsCount}</p>
+                <p className="text-sm text-muted-foreground">Total Ratings</p>
               </div>
-              <div className="text-center p-4 border rounded-lg">
-                <p className="text-2xl font-bold text-primary">0</p>
-                <p className="text-sm text-muted-foreground">This Month</p>
-              </div>
-              <div className="text-center p-4 border rounded-lg">
-                <p className="text-2xl font-bold text-primary">
-                  {store.rating && store.rating >= 4 ? "🏆" : store.rating && store.rating >= 3 ? "⭐" : "📈"}
-                </p>
-                <p className="text-sm text-muted-foreground">Status</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Rating Breakdown Card */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Rating Breakdown</CardTitle>
-            <CardDescription>Detailed analysis of customer ratings</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {[5, 4, 3, 2, 1].map((rating) => (
-                <div key={rating} className="flex items-center gap-3">
-                  <span className="text-sm font-medium w-8">{rating}★</span>
-                  <div className="flex-1 bg-muted rounded-full h-2">
-                    <div
-                      className="bg-primary h-2 rounded-full"
-                      style={{ width: `${rating === 5 ? 60 : rating === 4 ? 30 : rating === 3 ? 10 : 0}%` }}
-                    />
-                  </div>
-                  <span className="text-sm text-muted-foreground w-8">
-                    {rating === 5 ? "60%" : rating === 4 ? "30%" : rating === 3 ? "10%" : "0%"}
-                  </span>
-                </div>
-              ))}
             </div>
           </CardContent>
         </Card>

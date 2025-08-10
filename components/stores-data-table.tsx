@@ -84,7 +84,9 @@ export function StoresDataTable({ data }: StoresDataTableProps) {
         )
       },
       cell: ({ row }) => {
-        const rating = row.getValue("rating") as number | undefined
+        const store = row.original
+        // Use overallRating from API response, fallback to rating for backward compatibility
+        const rating = store.overallRating ?? store.rating
         return (
           <div className="flex items-center gap-1">
             <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
