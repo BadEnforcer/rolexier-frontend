@@ -26,7 +26,7 @@ export default function SignUpPage() {
       name: "",
       email: "",
       password: "",
-      role: "USER",
+      role: "CUSTOMER",
     },
   })
 
@@ -124,7 +124,7 @@ export default function SignUpPage() {
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="USER">USER</SelectItem>
+                        <SelectItem value="CUSTOMER">CUSTOMER</SelectItem>
                         <SelectItem value="OWNER">OWNER</SelectItem>
                         <SelectItem value="ADMIN">ADMIN</SelectItem>
                       </SelectContent>

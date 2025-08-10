@@ -1,7 +1,8 @@
 "use client"
 
-import { Home, Users, Store, Star, Settings, UserPlus, Building2, BarChart3, User } from "lucide-react"
-import { useSession } from "next-auth/react"
+import { Home, Users, Store, Star, Settings, BarChart3, User, LogOut } from "lucide-react"
+import { useSession, signOut } from "next-auth/react"
+import { Button } from "@/components/ui/button"
 
 import {
   Sidebar,
@@ -51,13 +52,13 @@ export function AppSidebar() {
       title: "Browse Stores",
       url: "/stores",
       icon: Store,
-      roles: ["USER"],
+      roles: ["CUSTOMER"],
     },
     {
       title: "My Ratings",
       url: "/ratings",
       icon: Star,
-      roles: ["USER"],
+      roles: ["CUSTOMER"],
     },
   ]
 
@@ -89,13 +90,13 @@ export function AppSidebar() {
       title: "Profile Settings",
       url: "/settings",
       icon: User,
-      roles: ["USER", "ADMIN", "OWNER", "STORE_OWNER"],
+      roles: ["CUSTOMER", "ADMIN", "OWNER", "STORE_OWNER"],
     },
     {
       title: "Change Password",
       url: "/settings/password",
       icon: Settings,
-      roles: ["USER", "ADMIN", "OWNER", "STORE_OWNER"],
+      roles: ["CUSTOMER", "ADMIN", "OWNER", "STORE_OWNER"],
     },
   ]
 
@@ -115,6 +116,18 @@ export function AppSidebar() {
     owner: visibleOwnerItems.length,
     common: visibleCommonItems.length,
   })
+
+  const handleLogout = async () => {
+    console.log("[AppSidebar] user logging out")
+    try {
+      await signOut({
+        callbackUrl: "/login",
+        redirect: true,
+      })
+    } catch (error) {
+      console.log("[AppSidebar] logout error:", JSON.stringify({ message: (error as Error).message }))
+    }
+  }
 
   return (
     <Sidebar className="border-r">
@@ -222,6 +235,13 @@ export function AppSidebar() {
         )}
       </SidebarContent>
       <SidebarRail />
+      {/* Logout Section */}
+      <div className="mt-auto p-4 border-t">
+        <Button variant="outline" className="w-full justify-start bg-transparent" onClick={handleLogout}>
+          <LogOut className="h-4 w-4 mr-2" />
+          Logout
+        </Button>
+      </div>
     </Sidebar>
   )
 }

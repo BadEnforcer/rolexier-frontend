@@ -19,7 +19,7 @@ import { changePassword } from "@/lib/api"
 export default function ChangePasswordPage() {
   console.log("[ChangePasswordPage] rendering change password page")
   const router = useRouter()
-  const { data: session } = useSession()
+  const session = useSession()
   const [isPending, startTransition] = useTransition()
   const [showCurrentPassword, setShowCurrentPassword] = useState(false)
   const [showNewPassword, setShowNewPassword] = useState(false)

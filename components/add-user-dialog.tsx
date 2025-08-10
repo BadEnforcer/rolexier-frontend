@@ -43,7 +43,7 @@ export function AddUserDialog({ onUserAdded }: AddUserDialogProps) {
       email: "",
       address: "",
       password: "",
-      role: "USER",
+      role: "CUSTOMER",
     },
   })
 
@@ -200,7 +200,7 @@ export function AddUserDialog({ onUserAdded }: AddUserDialogProps) {
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="USER">User</SelectItem>
+                      <SelectItem value="CUSTOMER">Customer</SelectItem>
                       <SelectItem value="STORE_OWNER">Store Owner</SelectItem>
                       <SelectItem value="ADMIN">Administrator</SelectItem>
                     </SelectContent>
