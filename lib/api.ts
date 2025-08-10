@@ -12,6 +12,14 @@ export type RegisterRequest = {
   role: string
 }
 
+export type AddUserRequest = {
+  name: string
+  email: string
+  address?: string
+  password: string
+  role: string
+}
+
 export type LoginResponse = {
   token: string
   user?: {
@@ -29,6 +37,17 @@ export type RegisterResponse = {
     email: string
     name: string
     role: string
+  }
+}
+
+export type AddUserResponse = {
+  message: string
+  user: {
+    id: number
+    email: string
+    name: string
+    role: string
+    address?: string
   }
 }
 
@@ -79,6 +98,32 @@ export async function registerUser(data: RegisterRequest): Promise<RegisterRespo
 
   const result = await response.json()
   console.log("[registerUser] success response:", JSON.stringify(result))
+  return result
+}
+
+export async function addUser(data: AddUserRequest, token: string): Promise<AddUserResponse> {
+  console.log("[addUser] POST /api/users to backend", BACKEND_URL)
+  console.log("[addUser] payload:", JSON.stringify({ ...data, password: "***" }))
+
+  const response = await fetch(`${BACKEND_URL}/api/auth/register`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(data),
+  })
+
+  console.log("[addUser] response status:", response.status)
+
+  if (!response.ok) {
+    const errorText = await response.text()
+    console.log("[addUser] error response:", errorText)
+    throw new Error("Failed to add user. Please try again.")
+  }
+
+  const result = await response.json()
+  console.log("[addUser] success response:", JSON.stringify(result))
   return result
 }
 

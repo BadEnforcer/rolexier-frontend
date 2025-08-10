@@ -32,33 +32,15 @@ export function AppSidebar() {
       roles: ["ADMIN"],
     },
     {
-      title: "Analytics",
-      url: "/dashboard/analytics",
-      icon: BarChart3,
-      roles: ["ADMIN"],
-    },
-    {
       title: "Manage Users",
-      url: "/dashboard/users",
+      url: "/users",
       icon: Users,
       roles: ["ADMIN"],
     },
     {
-      title: "Add User",
-      url: "/dashboard/users/add",
-      icon: UserPlus,
-      roles: ["ADMIN"],
-    },
-    {
       title: "Manage Stores",
-      url: "/dashboard/stores",
+      url: "/stores",
       icon: Store,
-      roles: ["ADMIN"],
-    },
-    {
-      title: "Add Store",
-      url: "/dashboard/stores/add",
-      icon: Building2,
       roles: ["ADMIN"],
     },
   ]

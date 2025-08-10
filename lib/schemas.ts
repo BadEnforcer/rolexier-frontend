@@ -14,8 +14,24 @@ export const registerSchema = z.object({
   }),
 })
 
+export const addUserSchema = z.object({
+  name: z.string().min(20, "Name must be at least 20 characters").max(60, "Name must be at most 60 characters"),
+  email: z.string().email("Please enter a valid email address"),
+  address: z.string().max(400, "Address must be at most 400 characters").optional(),
+  password: z
+    .string()
+    .min(8, "Password must be at least 8 characters")
+    .max(16, "Password must be at most 16 characters")
+    .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
+    .regex(/[!@#$%^&*(),.?":{}|<>]/, "Password must contain at least one special character"),
+  role: z.enum(["USER", "STORE_OWNER", "ADMIN"], {
+    required_error: "Please select a role",
+  }),
+})
+
 export type LoginFormData = z.infer<typeof loginSchema>
 export type RegisterFormData = z.infer<typeof registerSchema>
+export type AddUserFormData = z.infer<typeof addUserSchema>
 
 export const changePasswordSchema = z
   .object({
