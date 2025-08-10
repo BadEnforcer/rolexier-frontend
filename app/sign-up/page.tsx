@@ -1,70 +1,65 @@
-import { redirect } from "next/navigation"
-import { auth, signIn } from "@/auth"
-import { BACKEND_URL } from "@/lib/constants"
+"use client"
+
+import { useTransition } from "react"
+import { useForm } from "react-hook-form"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { toast } from "sonner"
+import { signIn } from "next-auth/react"
+import { useRouter } from "next/navigation"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { registerSchema, type RegisterFormData } from "@/lib/schemas"
+import { registerUser } from "@/lib/api"
 
-type SignUpActionState = {
-  ok?: boolean
-  error?: string
-}
+export default function SignUpPage() {
+  console.log("[SignUpPage] rendering sign-up page")
+  const router = useRouter()
+  const [isPending, startTransition] = useTransition()
 
-async function signUpAction(_: SignUpActionState, formData: FormData): Promise<SignUpActionState> {
-  "use server"
-  console.log("[signUpAction] start")
-  try {
-    const name = String(formData.get("name") || "")
-    const email = String(formData.get("email") || "")
-    const password = String(formData.get("password") || "")
-    const role = String(formData.get("role") || "USER")
-    console.log("[signUpAction] collected form values")
+  const form = useForm<RegisterFormData>({
+    resolver: zodResolver(registerSchema),
+    defaultValues: {
+      name: "",
+      email: "",
+      password: "",
+      role: "USER",
+    },
+  })
 
-    if (!name || !email || !password) {
-      console.log("[signUpAction] missing required fields")
-      return { ok: false, error: "All fields are required." }
-    }
+  async function onSubmit(data: RegisterFormData) {
+    console.log("[onSubmit] form submitted with data:", JSON.stringify(data))
 
-    const body = { name, email, password, role }
-    console.log("[signUpAction] POST /api/auth/register", BACKEND_URL)
-    const res = await fetch(`${BACKEND_URL}/api/auth/register`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
+    startTransition(async () => {
+      try {
+        console.log("[onSubmit] calling registerUser API")
+        await registerUser(data)
+
+        console.log("[onSubmit] registration successful, calling NextAuth signIn")
+        const result = await signIn("credentials", {
+          email: data.email,
+          password: data.password,
+          redirect: false,
+        })
+
+        if (result?.error) {
+          console.log("[onSubmit] NextAuth signIn error:", result.error)
+          toast.error("Registration successful but login failed")
+          return
+        }
+
+        console.log("[onSubmit] registration successful, showing toast and redirecting")
+        toast.success("Account created successfully! Redirecting to dashboard...")
+        router.push("/dashboard")
+      } catch (error) {
+        console.log("[onSubmit] error:", JSON.stringify({ message: (error as Error).message }))
+        const errorMessage = error instanceof Error ? error.message : "Registration failed"
+        toast.error(errorMessage)
+      }
     })
-
-    console.log("[signUpAction] backend status:", res.status)
-    if (!res.ok) {
-      const text = await res.text()
-      console.log("[signUpAction] register failed body:", text)
-      return { ok: false, error: "Sign up failed. Please try again." }
-    }
-
-    console.log("[signUpAction] register success -> auto login")
-    await signIn("credentials", {
-      redirectTo: "/dashboard",
-      email,
-      password,
-    })
-
-    console.log("[signUpAction] signIn returned without redirect (unexpected)")
-    return { ok: true }
-  } catch (err) {
-    console.log("[signUpAction] error:", JSON.stringify({ message: (err as Error)?.message }))
-    return { ok: false, error: "Unexpected error. Please try again." }
-  }
-}
-
-export default async function Page() {
-  console.log("[/sign-up] server rendering page")
-  const session = await auth()
-  console.log("[/sign-up] current session:", JSON.stringify({ hasSession: !!session }))
-  if (session) {
-    console.log("[/sign-up] already authenticated -> redirect to /dashboard")
-    redirect("/dashboard")
   }
 
   return (
@@ -72,45 +67,83 @@ export default async function Page() {
       <Card>
         <CardHeader>
           <CardTitle>Sign Up</CardTitle>
-          <CardDescription>{"Create an account with your preferred role."}</CardDescription>
+          <CardDescription>Create an account with your preferred role.</CardDescription>
         </CardHeader>
         <CardContent>
-          <form action={signUpAction} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="name">Name</Label>
-              <Input id="name" name="name" placeholder="Jane Doe" required />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input id="email" name="email" type="email" placeholder="m@example.com" required />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <Input id="password" name="password" type="password" required />
-            </div>
-            <div className="space-y-2">
-              <Label>Role</Label>
-              <Select name="role" defaultValue="USER">
-                <SelectTrigger>
-                  <SelectValue placeholder="Select a role" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="USER">USER</SelectItem>
-                  <SelectItem value="OWNER">OWNER</SelectItem>
-                  <SelectItem value="ADMIN">ADMIN</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <Button type="submit" className="w-full">
-              Create account
-            </Button>
-          </form>
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <FormField
+                control={form.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Name</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Jane Doe" {...field} disabled={isPending} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Email</FormLabel>
+                    <FormControl>
+                      <Input type="email" placeholder="m@example.com" {...field} disabled={isPending} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="password"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Password</FormLabel>
+                    <FormControl>
+                      <Input type="password" {...field} disabled={isPending} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="role"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Role</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isPending}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a role" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="USER">USER</SelectItem>
+                        <SelectItem value="OWNER">OWNER</SelectItem>
+                        <SelectItem value="ADMIN">ADMIN</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <Button type="submit" className="w-full" disabled={isPending}>
+                {isPending ? "Creating account..." : "Create account"}
+              </Button>
+            </form>
+          </Form>
         </CardContent>
       </Card>
       <p className="mt-4 text-center text-sm text-muted-foreground">
         {"Already have an account? "}
         <a href="/login" className="underline">
-          {"Login"}
+          Login
         </a>
       </p>
     </main>

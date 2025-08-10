@@ -44,6 +44,8 @@ export default async function Page() {
     redirect("/login")
   }
 
+
+
   const token = (session as any)?.accessToken as string | undefined
   const analytics = await getAnalytics(token)
 
@@ -57,6 +59,7 @@ export default async function Page() {
           <pre className="rounded bg-muted p-4 text-sm overflow-x-auto">
             {JSON.stringify(analytics ?? { message: "No analytics available." }, null, 2)}
           </pre>
+          {JSON.stringify(session.user)}
         </CardContent>
       </Card>
     </main>
