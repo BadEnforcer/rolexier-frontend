@@ -1,9 +1,13 @@
 import { auth } from "@/auth"
 import { BACKEND_URL } from "@/lib/constants"
+import { getAllUsers, getAllStores, type User, type Store } from "@/lib/api"
 import { redirect } from "next/navigation"
-import { Users, Store, Star, TrendingUp } from "lucide-react"
+import { Users, StoreIcon, Star, TrendingUp } from "lucide-react"
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { UsersDataTable } from "@/components/users-data-table"
+import { StoresDataTable } from "@/components/stores-data-table"
 
 type DashboardAnalytics = {
   totalUsers?: number
@@ -18,21 +22,18 @@ async function getDashboardAnalytics(token: string | undefined): Promise<Dashboa
     console.log("[getDashboardAnalytics] missing token")
     return null
   }
-
   try {
     console.log("[getDashboardAnalytics] GET /api/admin/dashboard with Bearer token", BACKEND_URL)
     const res = await fetch(`${BACKEND_URL}/api/admin/dashboard`, {
       headers: { Authorization: `Bearer ${token}` },
       cache: "no-store",
     })
-
     console.log("[getDashboardAnalytics] status:", res.status)
     if (!res.ok) {
       const text = await res.text()
       console.log("[getDashboardAnalytics] failed body:", text)
       return null
     }
-
     const data = await res.json()
     console.log("[getDashboardAnalytics] success:", JSON.stringify(data))
     return data
@@ -59,6 +60,22 @@ export default async function DashboardPage() {
 
   // Get analytics data (mainly for admin users)
   const analytics = await getDashboardAnalytics(token)
+
+  // Fetch users and stores data for admin users
+  let users: User[] = []
+  let stores: Store[] = []
+
+  if (userRole === "ADMIN" && token) {
+    try {
+      console.log("[DashboardPage] fetching users and stores for admin")
+      const [usersData, storesData] = await Promise.all([getAllUsers(token), getAllStores(token)])
+      users = usersData
+      stores = storesData
+      console.log("[DashboardPage] fetched", users.length, "users and", stores.length, "stores")
+    } catch (error) {
+      console.log("[DashboardPage] error fetching data:", JSON.stringify({ message: (error as Error)?.message }))
+    }
+  }
 
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
@@ -88,14 +105,14 @@ export default async function DashboardPage() {
 
       {/* Analytics Cards - Mainly for Admin */}
       {userRole === "ADMIN" && (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mb-8">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Total Users</CardTitle>
               <Users className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{analytics?.totalUsers ?? "N/A"}</div>
+              <div className="text-2xl font-bold">{analytics?.totalUsers ?? users.length}</div>
               <p className="text-xs text-muted-foreground">Registered users on platform</p>
             </CardContent>
           </Card>
@@ -103,10 +120,10 @@ export default async function DashboardPage() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Total Stores</CardTitle>
-              <Store className="h-4 w-4 text-muted-foreground" />
+              <StoreIcon className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{analytics?.totalStores ?? "N/A"}</div>
+              <div className="text-2xl font-bold">{analytics?.totalStores ?? stores.length}</div>
               <p className="text-xs text-muted-foreground">Registered stores</p>
             </CardContent>
           </Card>
@@ -135,6 +152,42 @@ export default async function DashboardPage() {
             </CardContent>
           </Card>
         </div>
+      )}
+
+      {/* Admin Data Tables */}
+      {userRole === "ADMIN" && (
+        <Tabs defaultValue="users" className="space-y-4">
+          <TabsList>
+            <TabsTrigger value="users">Users ({users.length})</TabsTrigger>
+            <TabsTrigger value="stores">Stores ({stores.length})</TabsTrigger>
+          </TabsList>
+          <TabsContent value="users" className="space-y-4">
+            <Card>
+              <CardHeader>
+                <CardTitle>All Users</CardTitle>
+                <CardDescription>
+                  Manage and view all registered users on the platform. Click on any row to view user details.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <UsersDataTable data={users} />
+              </CardContent>
+            </Card>
+          </TabsContent>
+          <TabsContent value="stores" className="space-y-4">
+            <Card>
+              <CardHeader>
+                <CardTitle>All Stores</CardTitle>
+                <CardDescription>
+                  Manage and view all registered stores on the platform. Click on any row to view store details.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <StoresDataTable data={stores} />
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
       )}
 
       {/* Store Owner Cards */}
@@ -192,7 +245,7 @@ export default async function DashboardPage() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Available Stores</CardTitle>
-              <Store className="h-4 w-4 text-muted-foreground" />
+              <StoreIcon className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">156</div>
@@ -211,19 +264,6 @@ export default async function DashboardPage() {
             </CardContent>
           </Card>
         </div>
-      )}
-
-      {/* Raw Analytics Data (for debugging) */}
-      {analytics && userRole === "ADMIN" && (
-        <Card className="mt-6">
-          <CardHeader>
-            <CardTitle>Raw Analytics Data</CardTitle>
-            <CardDescription>Debug information from backend API</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <pre className="rounded bg-muted p-4 text-sm overflow-x-auto">{JSON.stringify(analytics, null, 2)}</pre>
-          </CardContent>
-        </Card>
       )}
     </div>
   )

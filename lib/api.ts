@@ -119,3 +119,79 @@ export async function changePassword(data: ChangePasswordRequest, token: string)
   console.log("[changePassword] success response:", JSON.stringify(result))
   return result
 }
+
+export type User = {
+  id: number
+  name: string
+  email: string
+  address?: string
+  role: string
+  createdAt?: string
+}
+
+export type Store = {
+  id: number
+  name: string
+  email: string
+  address: string
+  rating?: number
+  ownerId?: number
+  createdAt?: string
+}
+
+export type StoreType = Store
+
+export async function getAllUsers(token: string): Promise<User[]> {
+  console.log("[getAllUsers] GET /api/users to backend", BACKEND_URL)
+
+  const response = await fetch(`${BACKEND_URL}/api/users`, {
+    method: "GET",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    cache: "no-store",
+  })
+
+  console.log("[getAllUsers] response status:", response.status)
+
+  if (!response.ok) {
+    const errorText = await response.text()
+    console.log("[getAllUsers] error response:", errorText)
+    throw new Error("Failed to fetch users")
+  }
+
+  const result = await response.json()
+  console.log("[getAllUsers] success response:", JSON.stringify(result))
+  return result
+}
+
+export async function getAllStores(token?: string): Promise<Store[]> {
+  console.log("[getAllStores] GET /api/stores to backend", BACKEND_URL)
+
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  }
+
+  if (token) {
+    headers.Authorization = `Bearer ${token}`
+  }
+
+  const response = await fetch(`${BACKEND_URL}/api/stores`, {
+    method: "GET",
+    headers,
+    cache: "no-store",
+  })
+
+  console.log("[getAllStores] response status:", response.status)
+
+  if (!response.ok) {
+    const errorText = await response.text()
+    console.log("[getAllStores] error response:", errorText)
+    throw new Error("Failed to fetch stores")
+  }
+
+  const result = await response.json()
+  console.log("[getAllStores] success response:", JSON.stringify(result))
+  return result
+}
